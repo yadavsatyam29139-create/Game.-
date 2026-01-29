@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Shooting Game</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<style>
+  body {
+    margin:0;
+    background:#0f172a;
+    color:white;
+    font-family:Arial;
+    text-align:center;
+  }
+  h2 { margin:6px 0; }
+  .topbar {
+    display:flex;
+    justify-content:space-around;
+    font-size:14px;
+    margin-bottom:4px;
+  }
+  canvas {
+    background:#000;
+    border:2px solid #fff;
+    touch-action:none;
+  }
+  .ad-banner {
+    height:60px;
+    background:#111827;
+    color:#9ca3af;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:13px;
+    border-top:1px solid #374151;
+  }
+</style>
+</head>
+<body>
+
+<h2>🔫 Shooting Game</h2>
+
+<div class="topbar">
+  <div>❤️ Lives: <span id="lives">3</span></div>
+  <div>🪙 Coins: <span id="coins">0</span></div>
+  <div>🎯 Level: <span id="level">1</span></div>
+</div>
+
+<canvas id="game" width="320" height="380"></canvas>
+
+<div class="ad-banner">
+  Advertisement
+</div>
+
+<script>
+const c = document.getElementById("game");
+const ctx = c.getContext("2d");
+
+let score=0, level=1, speed=1.4;
+let lives=3, coins=0, isBoss=false;
+let target={x:120,y:40,w:60,h:40};
+
+const audio=new (window.AudioContext||window.webkitAudioContext)();
+function sound(f,d){
+  const o=audio.createOscillator(), g=audio.createGain();
+  o.connect(g); g.connect(audio.destination);
+  o.frequency.value=f; g.gain.value=0.08;
+  o.start(); o.stop(audio.currentTime+d);
+}
+
+c.addEventListener("touchstart",shoot);
+c.addEventListener("mousedown",shoot);
+
+function shoot(e){
+  sound(600,0.07);
+  let r=c.getBoundingClientRect();
+  let x=(e.touches?e.touches[0].clientX:e.clientX)-r.left;
+  let y=(e.touches?e.touches[0].clientY:e.clientY)-r.top;
+
+  if(x>target.x && x<target.x+target.w && y>target.y && y<target.y+target.h){
+    sound(200,0.15);
+    score++; coins++;
+    if(score%5===0){
+      level++; speed+=0.4;
+      if(level%3===0) bossOn();
+    }
+    move();
+    update();
+  }
+}
+
+function bossOn(){ isBoss=true; target.w=100; target.h=60; }
+function bossOff(){ isBoss=false; target.w=60; target.h=40; }
+
+function move(){
+  target.x=Math.random()*(c.width-target.w);
+  target.y=-Math.random()*120;
+}
+
+function update(){
+  document.getElementById("level").textContent=level;
+  document.getElementById("coins").textContent=coins;
+  document.getElementById("lives").textContent=lives;
+}
+
+function loop(){
+  ctx.clearRect(0,0,c.width,c.height);
+  ctx.fillStyle=isBoss?"purple":"red";
+  ctx.fillRect(target.x,target.y,target.w,target.h);
+
+  target.y+=speed;
+  if(target.y>c.height){
+    lives--; sound(120,0.2); move();
+    if(lives<=0){
+      alert("Game Over\nCoins: "+coins);
+      location.reload();
+    }
+    if(isBoss) bossOff();
+    update();
+  }
+  requestAnimationFrame(loop);
+}
+
+move(); loop();
+</script>
+</body>
+</html>
